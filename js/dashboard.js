@@ -248,8 +248,8 @@ function renderMonthPie(canvasId, spendingTotal, savingTotal) {
   const canvas = document.getElementById(canvasId);
   if (!canvas || typeof Chart === "undefined") return;
 
-  const expenseColor = withAlpha(getThemeColor("--color-gray", "#8e8e93"), 0.55);
-  const savingColor = withAlpha(getThemeColor("--color-blue", "#00b7c2"), 0.85);
+    const expenseColor = "#BF1A1A";
+    const savingColor = "#78C841";
   const total = spendingTotal + savingTotal;
 
   new Chart(canvas, {
@@ -260,8 +260,7 @@ function renderMonthPie(canvasId, spendingTotal, savingTotal) {
         {
           data: [spendingTotal, savingTotal],
           backgroundColor: [expenseColor, savingColor],
-          borderColor: getThemeColor("--surface", "#2c2c2e"),
-          borderWidth: 2,
+          borderWidth: 0,
         },
       ],
     },
