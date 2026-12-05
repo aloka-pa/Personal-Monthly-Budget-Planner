@@ -20,6 +20,10 @@
 // Charts are created the first time their tab is shown, because
 // Chart.js cannot size a canvas inside a hidden (display:none) tab.
 //
+// Each tab has its own, independent Year filter (default "All Years").
+// Choosing a year narrows that tab's month range to that calendar year
+// and redraws its chart / tiles from the already-fetched data.
+//
 // Both automatically "grow" over time: as soon as new months have
 // data, they show up here without any code changes.
 // ============================================================
@@ -322,12 +326,77 @@ function buildCumulativeSeries(months, totalsByMonth) {
 }
 
 // Shows the empty-state message instead of the canvas when there's no data.
-// Returns true when the chart should be drawn.
-function toggleChartEmptyState(canvas, emptyMessageId, hasData) {
+// With a specific year selected, the message names that year instead of
+// the default "nothing recorded yet" copy. Returns true when the chart
+// should be drawn.
+function toggleChartEmptyState(canvas, emptyMessageId, hasData, year, noun) {
   const emptyMessage = document.getElementById(emptyMessageId);
-  if (emptyMessage) emptyMessage.classList.toggle("d-none", hasData);
+  if (emptyMessage) {
+    if (emptyMessage.dataset.defaultMessage === undefined) {
+      emptyMessage.dataset.defaultMessage = emptyMessage.innerHTML;
+    }
+    if (year && year !== YEAR_FILTER_ALL) {
+      emptyMessage.textContent = `No ${noun} recorded in ${year}.`;
+    } else {
+      emptyMessage.innerHTML = emptyMessage.dataset.defaultMessage;
+    }
+    emptyMessage.classList.toggle("d-none", hasData);
+  }
   canvas.classList.toggle("d-none", !hasData);
   return hasData;
+}
+
+// Destroys the Chart.js instance already drawn on `canvas`, so it can be
+// redrawn (e.g. after the year filter changes).
+function destroyChartOn(canvas) {
+  const existing = typeof Chart !== "undefined" ? Chart.getChart(canvas) : null;
+  if (existing) existing.destroy();
+}
+
+// ------------------------------------------------------------
+// Year filter (one per tab, independent)
+// ------------------------------------------------------------
+// Every tab opens on "All Years". Picking a year narrows that tab's
+// month range - and therefore every chart series, total and tile built
+// from it - to that calendar year. The choice is not saved: a fresh
+// load always starts on All Years.
+
+const YEAR_FILTER_ALL = "all";
+
+// Distinct years in the month range, most recent first.
+function getYearsInRange(months) {
+  const years = new Set(months.map((m) => m.key.slice(0, 4)));
+  return Array.from(years).sort((a, b) => b.localeCompare(a));
+}
+
+function filterMonthsByYear(months, year) {
+  if (year === YEAR_FILTER_ALL) return months;
+  return months.filter((m) => m.key.startsWith(`${year}-`));
+}
+
+// Categories that have at least one non-zero amount inside `months`, so a
+// year view doesn't list legend entries for categories unused that year.
+function getCategoriesWithData(months, totalsByMonth, categoryNames) {
+  return categoryNames.filter((name) =>
+    months.some((m) => ((totalsByMonth[m.key] || {})[name] || 0) !== 0)
+  );
+}
+
+// Fills a tab's year <select> with "All Years" + each year, and enables it.
+function populateYearFilter(select, years) {
+  select.innerHTML = "";
+  const allOption = document.createElement("option");
+  allOption.value = YEAR_FILTER_ALL;
+  allOption.textContent = "All Years";
+  select.appendChild(allOption);
+  years.forEach((year) => {
+    const option = document.createElement("option");
+    option.value = year;
+    option.textContent = year;
+    select.appendChild(option);
+  });
+  select.value = YEAR_FILTER_ALL;
+  select.disabled = false;
 }
 
 // ------------------------------------------------------------
@@ -354,12 +423,23 @@ function loadHiddenSeries(chartKey) {
   }
 }
 
+// A dataset's stable identity for remembering its hidden state. Usually its
+// label; a series whose label changes with the year filter (the savings
+// cumulative line) sets `seriesKey` so the choice carries over.
+function getSeriesKey(dataset) {
+  return dataset.seriesKey || dataset.label;
+}
+
+// Merges into what was saved before: series not drawn in the current chart
+// (e.g. a category with no data in the selected year) keep their saved state.
 function saveHiddenSeries(chartKey, chart) {
-  const hiddenLabels = chart.data.datasets
-    .filter((dataset, index) => !chart.isDatasetVisible(index))
-    .map((dataset) => dataset.label);
+  const hidden = loadHiddenSeries(chartKey);
+  chart.data.datasets.forEach((dataset, index) => {
+    if (chart.isDatasetVisible(index)) hidden.delete(getSeriesKey(dataset));
+    else hidden.add(getSeriesKey(dataset));
+  });
   try {
-    localStorage.setItem(getHiddenSeriesKey(chartKey), JSON.stringify(hiddenLabels));
+    localStorage.setItem(getHiddenSeriesKey(chartKey), JSON.stringify(Array.from(hidden)));
   } catch (err) {
     // Storage unavailable - the choice just won't persist.
   }
@@ -369,7 +449,7 @@ function saveHiddenSeries(chartKey, chart) {
 function applyHiddenSeries(chartKey, datasets) {
   const hidden = loadHiddenSeries(chartKey);
   datasets.forEach((dataset) => {
-    dataset.hidden = hidden.has(dataset.label);
+    dataset.hidden = hidden.has(getSeriesKey(dataset));
   });
   return datasets;
 }
@@ -385,10 +465,11 @@ function rememberedLegend(chartKey) {
 }
 
 // Renders the line chart: one line per category, x-axis = months.
-function renderCategoryTrendChart(months, categoryTotalsByMonth, categoryNames) {
+function renderCategoryTrendChart(months, categoryTotalsByMonth, categoryNames, year) {
   const canvas = document.getElementById("categoryTrendChart");
   if (!canvas || typeof Chart === "undefined") return;
-  if (!toggleChartEmptyState(canvas, "spendingChartEmpty", categoryNames.length > 0)) return;
+  destroyChartOn(canvas);
+  if (!toggleChartEmptyState(canvas, "spendingChartEmpty", categoryNames.length > 0, year, "spending")) return;
 
   const labels = months.map((m) => m.label);
 
@@ -420,10 +501,14 @@ function renderCategoryTrendChart(months, categoryTotalsByMonth, categoryNames) 
 
 // Renders the savings chart: monthly bars stacked by category, plus a
 // cumulative "Total saved to date" line on its own right-hand axis.
-function renderSavingsTrendChart(months, savingTotalsByMonth, categoryNames) {
+// With a specific year selected, the line is the running total within
+// that year only (labelled "Total saved in <year>").
+function renderSavingsTrendChart(months, savingTotalsByMonth, categoryNames, year) {
   const canvas = document.getElementById("savingsTrendChart");
   if (!canvas || typeof Chart === "undefined") return;
-  if (!toggleChartEmptyState(canvas, "savingsChartEmpty", categoryNames.length > 0)) return;
+  destroyChartOn(canvas);
+  if (!toggleChartEmptyState(canvas, "savingsChartEmpty", categoryNames.length > 0, year, "savings")) return;
+  const isAllYears = !year || year === YEAR_FILTER_ALL;
 
   const labels = months.map((m) => m.label);
   const palette = getThemePalette();
@@ -442,7 +527,8 @@ function renderSavingsTrendChart(months, savingTotalsByMonth, categoryNames) {
 
   const cumulativeDataset = {
     type: "line",
-    label: "Total saved to date",
+    label: isAllYears ? "Total saved to date" : `Total saved in ${year}`,
+    seriesKey: "Total saved to date",
     data: buildCumulativeSeries(months, savingTotalsByMonth),
     borderColor: lineColor,
     backgroundColor: lineColor,
@@ -513,6 +599,12 @@ function setupDashboardTabs(chartRenderers) {
   // while data was still loading, before these listeners existed).
   const activeButton = document.querySelector("#dashboardTabs .nav-link.active");
   if (activeButton) renderFor(activeButton.id);
+
+  // Redraws a tab's charts, but only if they were already drawn once;
+  // otherwise they'll be drawn (with the current filter) when first shown.
+  return function rerenderIfShown(tabId) {
+    if (rendered[tabId] && chartRenderers[tabId]) chartRenderers[tabId]();
+  };
 }
 
 // Opens the tab named in the URL hash (#savings / #summary) as early as
@@ -572,28 +664,71 @@ async function loadDashboard() {
     const sumMonth = (totalsByMonth, key) =>
       Object.values(totalsByMonth[key] || {}).reduce((sum, value) => sum + value, 0);
 
+    // Each tab has its own year filter; all start on "All Years".
+    const selectedYears = {
+      spending: YEAR_FILTER_ALL,
+      savings: YEAR_FILTER_ALL,
+      summary: YEAR_FILTER_ALL,
+    };
+
     // Monthly Summary tab: tiles are built now (most recent month first);
     // their pies are drawn when the tab is first shown. Tile "Out" is
     // spending + savings, because savings always reduce Balance.
     const tileGrid = document.getElementById("monthTileGrid");
-    tileGrid.innerHTML = "";
-    const pendingPies = [];
+    let pendingPies = [];
 
-    [...months].reverse().forEach((monthInfo) => {
-      const income = incomeByMonth[monthInfo.key] || 0;
-      const spendingTotal = sumMonth(spendingTotals.totalsByMonth, monthInfo.key);
-      const savingTotal = sumMonth(savingTotals.totalsByMonth, monthInfo.key);
-      const { col, canvasId } = buildMonthTile(monthInfo, income, spendingTotal, savingTotal);
-      tileGrid.appendChild(col);
-      if (canvasId) pendingPies.push(() => renderMonthPie(canvasId, spendingTotal, savingTotal));
+    const buildSummaryTiles = () => {
+      tileGrid.querySelectorAll("canvas").forEach(destroyChartOn);
+      tileGrid.innerHTML = "";
+      pendingPies = [];
+
+      const summaryMonths = filterMonthsByYear(months, selectedYears.summary);
+      if (summaryMonths.length === 0) {
+        tileGrid.innerHTML = `<div class="col-12 text-center text-muted">No months recorded in ${selectedYears.summary}.</div>`;
+        return;
+      }
+
+      [...summaryMonths].reverse().forEach((monthInfo) => {
+        const income = incomeByMonth[monthInfo.key] || 0;
+        const spendingTotal = sumMonth(spendingTotals.totalsByMonth, monthInfo.key);
+        const savingTotal = sumMonth(savingTotals.totalsByMonth, monthInfo.key);
+        const { col, canvasId } = buildMonthTile(monthInfo, income, spendingTotal, savingTotal);
+        tileGrid.appendChild(col);
+        if (canvasId) pendingPies.push(() => renderMonthPie(canvasId, spendingTotal, savingTotal));
+      });
+    };
+    buildSummaryTiles();
+
+    // Spending / Savings charts: narrow the month range to the selected
+    // year, then keep only categories that actually have data in it.
+    const renderSpending = () => {
+      const year = selectedYears.spending;
+      const chartMonths = filterMonthsByYear(months, year);
+      const names = getCategoriesWithData(chartMonths, spendingTotals.totalsByMonth, spendingTotals.categoryNames);
+      renderCategoryTrendChart(chartMonths, spendingTotals.totalsByMonth, names, year);
+    };
+    const renderSavings = () => {
+      const year = selectedYears.savings;
+      const chartMonths = filterMonthsByYear(months, year);
+      const names = getCategoriesWithData(chartMonths, savingTotals.totalsByMonth, savingTotals.categoryNames);
+      renderSavingsTrendChart(chartMonths, savingTotals.totalsByMonth, names, year);
+    };
+
+    const rerenderIfShown = setupDashboardTabs({
+      "spending-tab": renderSpending,
+      "savings-tab": renderSavings,
+      "summary-tab": () => pendingPies.forEach((renderPie) => renderPie()),
     });
 
-    setupDashboardTabs({
-      "spending-tab": () =>
-        renderCategoryTrendChart(months, spendingTotals.totalsByMonth, spendingTotals.categoryNames),
-      "savings-tab": () =>
-        renderSavingsTrendChart(months, savingTotals.totalsByMonth, savingTotals.categoryNames),
-      "summary-tab": () => pendingPies.forEach((renderPie) => renderPie()),
+    const years = getYearsInRange(months);
+    document.querySelectorAll("select[data-year-filter]").forEach((select) => {
+      const tabKey = select.dataset.yearFilter;
+      populateYearFilter(select, years);
+      select.addEventListener("change", () => {
+        selectedYears[tabKey] = select.value;
+        if (tabKey === "summary") buildSummaryTiles();
+        rerenderIfShown(`${tabKey}-tab`);
+      });
     });
   } catch (err) {
     showDashboardAlert("Failed to load dashboard data.");

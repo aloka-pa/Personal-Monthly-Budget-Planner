@@ -64,8 +64,13 @@
       <div class="tab-pane fade show active" id="spendingPane" role="tabpanel" aria-labelledby="spending-tab" tabindex="0">
         <section class="card shadow-sm mb-4" aria-labelledby="spendingChartTitle">
           <div class="card-body">
-            <h2 class="h6 text-muted mb-1" id="spendingChartTitle">Spending by Category Over Time</h2>
-            <p class="small text-muted mb-3">Expenses marked as <strong>Expense</strong>. Savings are shown on the Savings tab.</p>
+            <div class="dashboard-card-header mb-3">
+              <div>
+                <h2 class="h6 text-muted mb-1" id="spendingChartTitle">Spending by Category Over Time</h2>
+                <p class="small text-muted mb-0">Expenses marked as <strong>Expense</strong>. Savings are shown on the Savings tab.</p>
+              </div>
+              <div class="dashboard-year-filter"><label for="spendingYearFilter">Year:</label><select class="form-select form-select-sm" id="spendingYearFilter" data-year-filter="spending" aria-controls="categoryTrendChart" disabled><option value="all" selected>All Years</option></select></div>
+            </div>
             <p class="small text-muted mb-0 d-none" id="spendingChartEmpty">No spending recorded yet.</p>
             <canvas id="categoryTrendChart" height="100" role="img" aria-label="Line chart of monthly spending per category"></canvas>
           </div>
@@ -92,8 +97,13 @@
 
         <section class="card shadow-sm mb-4" aria-labelledby="savingsChartTitle">
           <div class="card-body">
-            <h2 class="h6 text-muted mb-1" id="savingsChartTitle">Savings by Category Over Time</h2>
-            <p class="small text-muted mb-3">Expenses marked as <strong>Saving</strong>. Bars show each month's savings by category; the line shows your total saved to date.</p>
+            <div class="dashboard-card-header mb-3">
+              <div>
+                <h2 class="h6 text-muted mb-1" id="savingsChartTitle">Savings by Category Over Time</h2>
+                <p class="small text-muted mb-0">Expenses marked as <strong>Saving</strong>. Bars show each month's savings by category; the line shows your running total saved over the selected period.</p>
+              </div>
+              <div class="dashboard-year-filter"><label for="savingsYearFilter">Year:</label><select class="form-select form-select-sm" id="savingsYearFilter" data-year-filter="savings" aria-controls="savingsTrendChart" disabled><option value="all" selected>All Years</option></select></div>
+            </div>
             <p class="small text-muted mb-0 d-none" id="savingsChartEmpty">No savings recorded yet. Mark an expense as <strong>Saving</strong> when you add it to see it here.</p>
             <canvas id="savingsTrendChart" height="100" role="img" aria-label="Bar chart of monthly savings per category with a cumulative total line"></canvas>
           </div>
@@ -102,8 +112,13 @@
 
       <!-- MONTHLY SUMMARY TAB -->
       <div class="tab-pane fade" id="summaryPane" role="tabpanel" aria-labelledby="summary-tab" tabindex="0">
-        <h2 class="h6 text-muted mb-1" id="monthlySummaryTitle">Monthly Summary</h2>
-        <p class="small text-muted mb-3">Income, money out, and balance for each month. The pie shows how that month's money out splits between expenses and savings.</p>
+        <div class="dashboard-card-header mb-3">
+          <div>
+            <h2 class="h6 text-muted mb-1" id="monthlySummaryTitle">Monthly Summary</h2>
+            <p class="small text-muted mb-0">Income, money out, and balance for each month. The pie shows how that month's money out splits between expenses and savings.</p>
+          </div>
+          <div class="dashboard-year-filter"><label for="summaryYearFilter">Year:</label><select class="form-select form-select-sm" id="summaryYearFilter" data-year-filter="summary" aria-controls="monthTileGrid" disabled><option value="all" selected>All Years</option></select></div>
+        </div>
         <div class="row g-3 mb-4" id="monthTileGrid" aria-labelledby="monthlySummaryTitle">
           <div class="col-12 text-center text-muted">Loading months...</div>
         </div>

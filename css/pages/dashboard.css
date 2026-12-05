@@ -44,6 +44,44 @@
   }
 }
 
+/* Per-tab year filter: title on the left, "Year:" select on the right
+   (mirrors the Financial Planner's filter control). */
+
+.dashboard-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.dashboard-year-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dashboard-year-filter label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.dashboard-year-filter .form-select {
+  min-width: 8.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-card-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-year-filter .form-select {
+    width: 100%;
+  }
+}
+
 /* Monthly Summary tab: per-month tiles with an expense/savings pie */
 
 .dashboard-month-pie {
