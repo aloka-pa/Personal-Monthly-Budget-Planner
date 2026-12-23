@@ -1,0 +1,16 @@
+/* Home: six cards sharing one structure - header, figure, body. */
+.home { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sum { display: flex; flex-direction: column; min-height: 304px; }
+.sum .head { margin-bottom: 12px; }
+.sum .head h2 { display: flex; align-items: center; gap: 9px; }
+.sum .head h2 i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--f); color: #fff; font-size: 14px; }
+.sum .fig { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.sum .fig b { font-size: 18px; }
+.sum .mid { margin: auto 0; }
+.sum .blank { margin: auto 0; padding: 10px; }
+.li { display: flex; align-items: center; gap: 11px; padding: 7px 0; }
+.li .ic { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; }
+.spark { display: block; width: 100%; height: auto; }
+.spark text { font-size: 12px; fill: var(--text-muted); }
+@media (max-width: 1180px) { .home { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 767.98px) { .home { grid-template-columns: minmax(0, 1fr); } }
