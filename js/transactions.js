@@ -95,9 +95,9 @@
 
   function sideMarkup(shown) {
     const totals = M.monthTotals(shown);
-    const lines = [["income", "Income", "in", "+"], ["expense", "Expenses", "out", "-"], ["saving", "Savings", "sv", "-"]]
+    const lines = [["income", "Income", "blue", "+"], ["expense", "Expenses", "rose", "-"], ["saving", "Savings", "mint", "-"]]
       .filter(([kind]) => filter === "all" || filter === kind)
-      .map(([kind, label, tone, mark]) => `<div class="leg"><span class="mute">${label}</span><b class="${tone}">${totals[kind] ? mark : ""}${UI.num(totals[kind])}</b></div>`).join("");
+      .map(([kind, label, tone, mark]) => `<div class="leg"><span class="mute">${label}</span><b class="solid t-${tone}">${totals[kind] ? mark : ""}${UI.num(totals[kind])}</b></div>`).join("");
     const groups = new Map();
     shown.filter((e) => (filter === "income" ? e.kind === "income" : e.kind !== "income")).forEach((e) => {
       const part = groups.get(e.look.name) || { label: e.look.name, color: e.look.color, value: 0 };

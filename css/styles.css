@@ -70,6 +70,8 @@ input::placeholder, textarea::placeholder { color: #8b94a9; opacity: 1; }
 .in { color: var(--money-in); }
 .out { color: var(--money-out); }
 .sv { color: var(--money-saved); }
+/* Text in the solid colour of its .t-* tone, matching the top cards' icons. */
+.solid { color: var(--f); }
 
 /* ---------- Sidebar ---------- */
 .app-sidebar {
