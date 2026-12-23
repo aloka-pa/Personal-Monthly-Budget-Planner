@@ -152,7 +152,8 @@
       veil.addEventListener("click", () => closePanel(openPanels[openPanels.length - 1].panel));
       document.addEventListener("keydown", (event) => {
         const top = openPanels[openPanels.length - 1];
-        if (!top) return;
+        // Keys in an open dropdown list belong to the list, so Escape closes only it.
+        if (!top || event.target.tagName === "OPTION") return;
         if (event.key === "Escape") { event.preventDefault(); closePanel(top.panel); return; }
         if (event.key !== "Tab") return;
         const items = Array.from(top.panel.querySelectorAll("button, input, select, textarea, summary"))
