@@ -102,7 +102,7 @@ Balance keeps its current rule: income - (expenses + savings), per month.
 
 ## Dashboard
 
-Same three tabs, year filters and remembered hidden categories.
+Same three tabs, opening on Monthly summary, then Spending and Savings. Same year filters and remembered hidden categories.
 
 - Spending: the existing Chart.js line chart, one line per category, smooth curves.
 - Savings: existing format kept. Overall goals progress on top, then monthly stacked bars with the dashed running-total line and a year filter. Bars use each category's own colour.

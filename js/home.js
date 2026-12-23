@@ -61,7 +61,7 @@
     const body = first < 0
       ? UI.blank("graph-up", `No spending in ${year}`, "Your monthly spending will be drawn here.")
       : `<div class="mid">${spark(spent.slice(0, last + 1), year)}</div><div class="small mute">Spending in ${year}, average ${UI.whole(totals.expense / (last - first + 1))} a month</div>`;
-    return cardShell("rose", "graph-up", "Dashboard", "dashboard.html", figures, body);
+    return cardShell("rose", "graph-up", "Dashboard", "dashboard.html#spending", figures, body);
   }
 
   function goalsCard(goals) {

@@ -1,6 +1,6 @@
 // ============================================================
-// dashboard.js - full history in three tabs: Spending, Savings
-// and Monthly summary (#spending / #savings / #summary).
+// dashboard.js - full history in three tabs: Monthly summary,
+// Spending and Savings (#summary / #spending / #savings).
 // ============================================================
 // Everything is read once, then each tab is drawn from it. Each tab
 // has its own Year filter, which always starts on All years. Series
@@ -13,7 +13,7 @@
   const UI = window.WalletCheckUI;
   const Data = window.WalletCheckData;
   const M = window.WalletCheckMath;
-  const TABS = [["spending", "Spending"], ["savings", "Savings"], ["summary", "Monthly summary"]];
+  const TABS = [["summary", "Monthly summary"], ["spending", "Spending"], ["savings", "Savings"]];
   const ALL = "all";
   const LINE_COLOR = "#6e6e73";
 
@@ -95,7 +95,7 @@
     if (name === "spending") {
       chart = new window.Chart(canvas, {
         type: "line",
-        data: { labels: keys.map(label), datasets: applyHidden(name, list.map((s) => ({ label: s.look.name, data: s.values, borderColor: s.look.color, backgroundColor: s.look.color, tension: 0.4, fill: false }))) },
+        data: { labels: keys.map(label), datasets: applyHidden(name, list.map((s) => ({ label: s.look.name, data: s.values, borderColor: s.look.color, backgroundColor: s.look.color, tension: 0.25, fill: false }))) },
         options: { ...shared, scales: { x: { grid: { color: "#e0e3ea" } }, y: { beginAtZero: true, grid: { color: "#e0e3ea" } } } },
       });
       return;
