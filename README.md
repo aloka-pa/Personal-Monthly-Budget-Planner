@@ -34,22 +34,24 @@ Every page shares one sidebar and an **Add** button, which opens a side panel fo
 
 The selected month at a glance: balance, income, expenses, and savings, followed by one card each for Transactions, Budgets, Dashboard, Monthly summary, Goals, and Planner. The Dashboard card shows the year's income, spending, and savings.
 
-<!-- SCREENSHOT: Home -->
+<img width="1918" height="1016" alt="Screenshot 2026-12-23 164558" src="https://github.com/user-attachments/assets/0a3d3f32-131f-43b1-bafc-0471864f3369" />
+
 
 ### Transactions
 
 Income, expenses, and savings in one list, grouped by day. Search, filter by type, or switch to a calendar that colours each day by its share of the month's budget.
 
-<!-- SCREENSHOT: Transactions, list view -->
-<!-- SCREENSHOT: Transactions, calendar view -->
-<!-- SCREENSHOT: Add panel -->
+<img width="1916" height="1018" alt="Screenshot 2026-12-23 164644" src="https://github.com/user-attachments/assets/641b5d62-e5e3-48ad-806e-8f74c0a92e84" />
+<img width="1918" height="1018" alt="Screenshot 2026-12-23 170257" src="https://github.com/user-attachments/assets/c1bcbc07-1886-468b-a1de-64390c18db0a" />
+<img width="1913" height="1017" alt="image" src="https://github.com/user-attachments/assets/e38b0ef5-8db8-4c1b-875a-285dbc42b156" />
 
 ### Budgets
 
 Budget, spent, remaining, and a daily allowance for the month, with a status for each category. Set the whole month on one screen using suggestions from recent months, or reuse the last budget. Spending streaks open from here.
 
-<!-- SCREENSHOT: Budgets -->
-<!-- SCREENSHOT: Budgets, setting a month -->
+<img width="1918" height="1018" alt="image" src="https://github.com/user-attachments/assets/47b1d57a-fd8b-452f-a3ea-53040937bb13" />
+<img width="1918" height="1018" alt="Screenshot 2026-12-23 164853" src="https://github.com/user-attachments/assets/a7c610f3-c9a0-4459-b98a-96917b02cec2" />
+
 
 ### Dashboard
 
@@ -59,27 +61,30 @@ The full history in three tabs, each with its own year filter:
 - **Spending:** a line per category over time, with totals and monthly averages.
 - **Savings:** overall goal progress and monthly savings by category, with a running total.
 
-<!-- SCREENSHOT: Dashboard, Monthly summary -->
-<!-- SCREENSHOT: Dashboard, Spending -->
-<!-- SCREENSHOT: Dashboard, Savings -->
+<img width="1915" height="1020" alt="Screenshot 2026-12-23 164925" src="https://github.com/user-attachments/assets/5af85de2-5488-4b47-badb-65905321463e" />
+<img width="1918" height="1017" alt="image" src="https://github.com/user-attachments/assets/7b9012aa-c0de-4f14-8a21-260c45f2719b" />
+<img width="1918" height="1018" alt="image" src="https://github.com/user-attachments/assets/2194c9fc-2471-47d9-9386-ab5bef904f4f" />
+
 
 ### Goals
 
 Savings goals with a target, date, priority, icon, and colour. Add contributions and follow each goal's progress.
 
-<!-- SCREENSHOT: Goals -->
+<img width="1918" height="1020" alt="Screenshot 2026-12-23 165027" src="https://github.com/user-attachments/assets/d4c1e2a6-c4bd-443d-bebb-15be95b1e0c7" />
 
 ### Planner
 
 Upcoming costs for a month by status: confirmed, tentative, completed, or cancelled. **Mark paid** records what an expense actually cost. Planned and actual totals stay separate, and planned expenses do not affect the balance.
 
-<!-- SCREENSHOT: Planner -->
+<img width="1918" height="1017" alt="Screenshot 2026-12-23 165326" src="https://github.com/user-attachments/assets/44672906-e270-4a7e-85eb-64574284551f" />
+
 
 ### Categories
 
 Add, rename, hide, or delete categories, and choose an icon and colour that are used across the whole app. Deleting a category moves its entries to another one first.
 
-<!-- SCREENSHOT: Categories -->
+<img width="1918" height="1018" alt="image" src="https://github.com/user-attachments/assets/e346e780-c6f9-48e8-b620-43f1f5997473" />
+
 
 ## Development Log
 
@@ -103,17 +108,14 @@ What was added on each day of the plan. Notes in italics mark features that were
 | 14 | Financial Planner | Create and manage monthly planned expenses, assign categories and statuses, filter the list, and review totals by status. |
 | 15 | Spending Streaks and Statistics | Show consecutive under-budget days and months plus today's spending, daily target, and on-track status. |
 | 16 | In-App Calculator | Open a keyboard-accessible calculator for arithmetic, percentages, sign changes, decimals, and operator precedence from any workspace page. |
-| 17 | Quick Goal View | Quickly view active financial goals, their current progress, and completion percentages directly from the header. Goals are prioritized by those closest to completion. *(Day 23: moved from the header to the Goals card on Home.)* |
-| 18 | Financial Health Score *(removed 2026-11-13)* | Evaluate the latest completed month using budgeting, saving, spending consistency, and goal progress, with data-aware weighting.  <br> Compare the result with the immediately preceding month when both scores use the same available components, and provide a short explanation of the factors affecting the result. <br> • Removed on 2026-11-13 along with its logic document; see git history for the original implementation. <img width="1582" height="510" alt="image" src="https://github.com/user-attachments/assets/e4d9e0ba-6130-4cb7-bf9a-3419c60d0e40" />|
-| 19 | Expense vs. Saving Classification | Classify each expense as genuine spending or money set aside as savings. Savings are excluded from Budgets and spending streaks and are charted separately on the Dashboard's Savings tab—balances always reflect the full amount either way. |
-| 20 | Financial Health Guide *(removed 2026-11-13)* | A dedicated guide explaining how the Financial Health Score is calculated, including its components, weighting logic, data requirements, scoring rules, and edge cases. Removed together with the Financial Health Score. <img width="1887" height="853" alt="image" src="https://github.com/user-attachments/assets/99925622-77b5-4bd2-b60f-2b17786c90a6" />|
-| 21 | Dashboard Spending, Savings, and Monthly Summary Tabs | The Dashboard is split into three tabs. **Spending** charts expenses marked *Expense* by category over time; **Savings** shows financial goal progress plus monthly savings (expenses marked *Saving*) stacked by category with a cumulative total-saved line; **Monthly Summary** shows one card per month with income, money out, balance, and a pie chart of the expense vs. savings share of that month's money out. Charts use soft colors drawn from the app theme. `dashboard.html#savings` and `#summary` open those tabs directly. Categories hidden by clicking a chart legend stay hidden after a refresh (remembered per user in this browser). *(Day 23: Monthly Summary is now the first tab and its cards show expenses, remaining, and savings; Home has four figures: Balance, Income, Expenses, and Savings.)* |
-| 22 | Dashboard Year Filter | Each Dashboard tab (Spending, Savings, Monthly Summary) has its own **Year** filter. The dashboard opens on **All Years**; choosing a year narrows that tab's chart series, totals, and monthly cards to that calendar year, and choosing *All Years* restores the combined view. On the Savings tab the cumulative line becomes the running total within the selected year; the Financial Goals progress widget stays all-time. |
-| 23 | UI Revamp | New light look on every page, a shared sidebar with your profile, matching dropdowns, and an **Add** panel that opens from any page. **Home** summarises every page in one card each. **Transactions** is a new page listing income, expenses, and savings together, with search, filters, and the calendar. |
-| 24 | Income Entries | A month's income is made of separate entries, each with an amount, source, and date. Last month's entries can be copied after review. Dashboard shows where income came from. |
-| 25 | Categories Page | Create, rename, delete, or hide categories, and choose a colour and one of 148 searchable icons. The chosen look is used on every page. Goals use the same icons and colours. |
-| 26 | Budgets Rebuilt | Set the whole month on one screen with suggestions from the last three complete months, or reuse the last budget. Headline figures compare budgeted categories only; other spending is listed as *Not budgeted*. |
-| 27 | Planner "Mark Paid" | Record what a planned expense actually cost in one step, without changing the planned amount. |
+| 17 | Expense vs. Saving Classification | Classify each expense as genuine spending or money set aside as savings. Savings are excluded from Budgets and spending streaks and are charted separately on the Dashboard's Savings tab—balances always reflect the full amount either way. |
+| 18 | Dashboard Spending, Savings, and Monthly Summary Tabs | The Dashboard is split into three tabs. **Spending** charts expenses marked *Expense* by category over time; **Savings** shows financial goal progress plus monthly savings (expenses marked *Saving*) stacked by category with a cumulative total-saved line; **Monthly Summary** shows one card per month with income, money out, balance, and a pie chart of the expense vs. savings share of that month's money out. Charts use soft colors drawn from the app theme. `dashboard.html#savings` and `#summary` open those tabs directly. Categories hidden by clicking a chart legend stay hidden after a refresh (remembered per user in this browser). *(Day 23: Monthly Summary is now the first tab and its cards show expenses, remaining, and savings; Home has four figures: Balance, Income, Expenses, and Savings.)* |
+| 19 | Dashboard Year Filter | Each Dashboard tab (Spending, Savings, Monthly Summary) has its own **Year** filter. The dashboard opens on **All Years**; choosing a year narrows that tab's chart series, totals, and monthly cards to that calendar year, and choosing *All Years* restores the combined view. On the Savings tab the cumulative line becomes the running total within the selected year; the Financial Goals progress widget stays all-time. |
+| 20 | UI Revamp | New light look on every page, a shared sidebar with your profile, matching dropdowns, and an **Add** panel that opens from any page. **Home** summarises every page in one card each. **Transactions** is a new page listing income, expenses, and savings together, with search, filters, and the calendar. |
+| 21 | Income Entries | A month's income is made of separate entries, each with an amount, source, and date. Last month's entries can be copied after review. Dashboard shows where income came from. |
+| 22 | Categories Page | Create, rename, delete, or hide categories, and choose a colour and one of 148 searchable icons. The chosen look is used on every page. Goals use the same icons and colours. |
+| 23 | Budgets Rebuilt | Set the whole month on one screen with suggestions from the last three complete months, or reuse the last budget. Headline figures compare budgeted categories only; other spending is listed as *Not budgeted*. |
+| 24 | Planner "Mark Paid" | Record what a planned expense actually cost in one step, without changing the planned amount. |
 
 ## Technology Stack
 
