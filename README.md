@@ -34,8 +34,7 @@ Every page shares one sidebar and an **Add** button, which opens a side panel fo
 
 The selected month at a glance: balance, income, expenses, and savings, followed by one card each for Transactions, Budgets, Dashboard, Monthly summary, Goals, and Planner. The Dashboard card shows the year's income, spending, and savings.
 
-<img width="1918" height="1016" alt="Screenshot 2026-12-23 164558" src="https://github.com/user-attachments/assets/0a3d3f32-131f-43b1-bafc-0471864f3369" />
-
+<img width="1917" height="1031" alt="image" src="https://github.com/user-attachments/assets/e52d6c01-772d-4bd7-a9e4-39c421f31448" />
 
 ### Transactions
 
