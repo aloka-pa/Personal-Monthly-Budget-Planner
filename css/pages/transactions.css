@@ -6,7 +6,7 @@
 .tx-pay { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tx-pay i { margin-right: 8px; }
 .tx-tools { display: flex; align-items: center; gap: 10px; }
-.tx-tools .field { width: 230px; }
+.tx-tools .field { flex: 1; min-width: 0; }
 
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .cal-name { padding-bottom: 4px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
@@ -18,6 +18,8 @@ button.cal-cell:hover { border-color: #b9c3d6; }
 .cal-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
 
 @media (max-width: 767.98px) {
+  .tx-tools { flex-wrap: wrap; }
+  .tx-tools .field { flex-basis: 100%; }
   .tx-row { grid-template-columns: 38px minmax(0, 1fr) auto; }
   .tx-row > :nth-child(3), .tx-row > :nth-child(4) { display: none; }
   .cal-cell { min-height: 56px; padding: 5px; }

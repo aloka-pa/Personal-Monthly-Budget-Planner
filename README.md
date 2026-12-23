@@ -38,7 +38,7 @@ The selected month at a glance: balance, income, expenses, and savings, followed
 
 ### Transactions
 
-Income, expenses, and savings in one list, grouped by day. Search, filter by type, or switch to a calendar that colours each day by its share of the month's budget.
+Income, expenses, and savings in one list, grouped by day. Search this month or every month, filter by type, or switch to a calendar that colours each day by its share of the month's budget.
 
 <img width="1916" height="1018" alt="Screenshot 2026-12-23 164644" src="https://github.com/user-attachments/assets/641b5d62-e5e3-48ad-806e-8f74c0a92e84" />
 <img width="1918" height="1018" alt="Screenshot 2026-12-23 170257" src="https://github.com/user-attachments/assets/c1bcbc07-1886-468b-a1de-64390c18db0a" />
@@ -116,6 +116,7 @@ What was added on each day of the plan. Notes in italics mark features that were
 | 23 | Budgets Rebuilt | Set the whole month on one screen with suggestions from the last three complete months, or reuse the last budget. Headline figures compare budgeted categories only; other spending is listed as *Not budgeted*. |
 | 24 | Planner "Mark Paid" | Record what a planned expense actually cost in one step, without changing the planned amount. |
 | 25 | Mark Paid Adds a Transaction | Marking a planned expense as paid can also record it in Transactions. You choose yes or no each time, and can set the category, date, and payment method. |
+| 26 | Search All Months | Transactions search can cover the viewed month or every month, with dates showing the year and totals for everything found. |
 
 ## Technology Stack
 
