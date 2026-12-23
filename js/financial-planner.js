@@ -1,341 +1,121 @@
-// Phase 5 Financial Planner: isolated planned-expense CRUD, filters, and monthly table.
+// ============================================================
+// financial-planner.js - planned expenses for the viewed month.
+// ============================================================
+// Planned and actual amounts are separate: saving one never changes
+// the other, and a missing actual amount shows as a dash, never zero.
+// ============================================================
 (function () {
-  const statusOrder = ["confirmed", "tentative", "completed", "cancelled"];
-  const statusLabels = { confirmed: "Confirmed", tentative: "Tentative", completed: "Completed", cancelled: "Cancelled" };
-  const state = {
-    user: null,
-    viewedMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-    categories: [],
-    items: [],
-    loadRequestId: 0,
-  };
+  "use strict";
 
-  const byId = (id) => document.getElementById(id);
+  const UI = window.WalletCheckUI;
+  const Data = window.WalletCheckData;
+  const Month = window.WalletCheckMonth;
+  const M = window.WalletCheckMath;
+  const STATUSES = ["confirmed", "tentative", "completed", "cancelled"];
+  const ICONS = { confirmed: "check2-circle", tentative: "hourglass-split", completed: "check-circle", cancelled: "x-circle" };
+  const DASH = "\u2014";
 
-  function monthFirstDay() {
-    const year = state.viewedMonth.getFullYear();
-    const month = String(state.viewedMonth.getMonth() + 1).padStart(2, "0");
-    return `${year}-${month}-01`;
+  let plans = [];
+  let categories = [];
+  let status = "all";
+  let category = "all";
+
+  function rowMarkup(p) {
+    const open = p.status === "confirmed" || p.status === "tentative";
+    return `<div class="pl" data-plan="${p.id}">${UI.icon(p.look)}<div><b>${UI.esc(p.title)}</b><div class="mute small">${UI.esc(p.look.name)}</div></div><span>${UI.tag(p.status, UI.cap(p.status))}</span><span class="amt">${UI.num(p.planned)}</span><span class="amt ${p.actual === null ? "mute" : ""}">${p.actual === null ? DASH : UI.num(p.actual)}</span>
+      <span class="pl-act">${open ? '<button type="button" class="link" data-act="paid">Mark paid</button>' : ""}<details class="menu"><summary aria-label="Actions for ${UI.esc(p.title)}"><i class="bi bi-three-dots" aria-hidden="true"></i></summary><div>${open ? '<button type="button" data-act="paid">Mark paid</button>' : ""}<button type="button" data-act="edit">Edit</button><button type="button" class="out" data-act="delete">Delete</button></div></details></span></div>`;
   }
 
-  function formatMonth() {
-    return state.viewedMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  }
-
-  function showAlert(elementId, message, type = "danger") {
-    const alert = byId(elementId);
-    if (!alert) return;
-    alert.textContent = message;
-    alert.className = `alert alert-${type}`;
-    window.autoHideAlert?.(alert, 3500);
-  }
-
-  function hideAlert(elementId) {
-    byId(elementId)?.classList.add("d-none");
-  }
-
-  function setBusy(button, busy, busyText) {
-    if (!button) return;
-    if (busy) button.dataset.originalText = button.innerHTML;
-    button.disabled = busy;
-    button.innerHTML = busy ? busyText : button.dataset.originalText;
-  }
-
-  function populateCategorySelect(selectId, selectedId = "") {
-    const select = byId(selectId);
-    if (!select) return;
-    select.innerHTML = "";
-    const empty = document.createElement("option");
-    empty.value = "";
-    empty.textContent = "Select a category";
-    empty.disabled = true;
-    select.appendChild(empty);
-    state.categories.forEach((category) => {
-      const option = document.createElement("option");
-      option.value = String(category.id);
-      option.textContent = category.name;
-      select.appendChild(option);
-    });
-    select.value = selectedId ? String(selectedId) : "";
-  }
-
-  async function loadCategories() {
-    const { data, error } = await supabaseClient
-      .from("categories")
-      .select("id, name, user_id")
-      .or(`user_id.is.null,user_id.eq.${state.user.id}`)
-      .order("name", { ascending: true });
-    if (error) throw error;
-    state.categories = data || [];
-    populateCategorySelect("plannedCategory");
-    populateCategorySelect("editPlannedCategory");
-    populateCategoryFilter();
-  }
-
-  function populateCategoryFilter() {
-    const select = byId("plannerCategoryFilter");
-    const selectedValue = select.value || "all";
-    select.innerHTML = '<option value="all">All Categories</option>';
-    state.categories.forEach((category) => {
-      const option = document.createElement("option");
-      option.value = String(category.id);
-      option.textContent = category.name;
-      select.appendChild(option);
-    });
-    select.value = Array.from(select.options).some((option) => option.value === selectedValue)
-      ? selectedValue
-      : "all";
-  }
-
-  function visibleItems() {
-    const status = byId("plannerStatusFilter").value;
-    const category = byId("plannerCategoryFilter").value;
-    return state.items.filter((item) => {
-      const matchesStatus = status === "all" || item.status === status;
-      const matchesCategory = category === "all" || String(item.category_id) === category;
-      return matchesStatus && matchesCategory;
-    });
-  }
-
-  function renderStatusTotals() {
-    const totalFor = (status) => state.items
-      .filter((item) => item.status === status)
-      .reduce((sum, item) => sum + Number(item.planned_amount), 0);
-    byId("plannerConfirmedTotal").textContent = window.formatCurrency(totalFor("confirmed"));
-    byId("plannerTentativeTotal").textContent = window.formatCurrency(totalFor("tentative"));
-    byId("plannerCompletedTotal").textContent = window.formatCurrency(totalFor("completed"));
-    byId("plannerCancelledTotal").textContent = window.formatCurrency(totalFor("cancelled"));
-  }
-
-  function buildTableRow(item) {
-    const categoryName = item.categories?.name;
-    const row = document.createElement("tr");
-    row.dataset.plannedId = item.id;
-
-    const descriptionCell = document.createElement("td");
-    descriptionCell.dataset.label = "Description";
-    descriptionCell.className = "planner-description";
-    descriptionCell.textContent = item.title;
-
-    const categoryCell = document.createElement("td");
-    categoryCell.dataset.label = "Category";
-    categoryCell.textContent = categoryName || "Uncategorized";
-
-    const plannedAmountCell = document.createElement("td");
-    plannedAmountCell.dataset.label = "Planned Amount";
-    plannedAmountCell.textContent = window.formatCurrency(item.planned_amount);
-
-    const actualAmountCell = document.createElement("td");
-    actualAmountCell.dataset.label = "Actual Amount";
-    actualAmountCell.textContent = item.actual_amount == null
-      ? "—"
-      : window.formatCurrency(item.actual_amount);
-
-    const statusCell = document.createElement("td");
-    statusCell.dataset.label = "Status";
-    const statusChip = document.createElement("span");
-    statusChip.className = `planner-status planner-status-${item.status}`;
-    statusChip.textContent = statusLabels[item.status] || item.status;
-    statusCell.appendChild(statusChip);
-
-    const actionsCell = document.createElement("td");
-    actionsCell.className = "planner-actions";
-    actionsCell.dataset.label = "Actions";
-    actionsCell.innerHTML = '<button class="btn btn-sm btn-outline-secondary me-2" type="button" data-action="edit">Edit</button><button class="btn btn-sm btn-outline-danger" type="button" data-action="delete">Delete</button>';
-
-    row.append(descriptionCell, categoryCell, plannedAmountCell, actualAmountCell, statusCell, actionsCell);
-    return row;
-  }
-
-  function renderItems() {
-    const visible = visibleItems();
-    const body = byId("plannerTableBody");
-    body.innerHTML = "";
-    visible.forEach((item) => body.appendChild(buildTableRow(item)));
-    const plannedTotal = visible.reduce((sum, item) => sum + Number(item.planned_amount), 0);
-    const actualTotal = visible.reduce((sum, item) => (
-      item.actual_amount == null ? sum : sum + Number(item.actual_amount)
-    ), 0);
-    byId("plannerFilteredPlannedTotal").textContent = window.formatCurrency(plannedTotal);
-    byId("plannerFilteredActualTotal").textContent = window.formatCurrency(actualTotal);
-    renderStatusTotals();
-    byId("plannerLoading").classList.add("d-none");
-    const empty = visible.length === 0;
-    byId("plannerTableWrap").classList.toggle("d-none", empty);
-    byId("plannerEmpty").classList.toggle("d-none", !empty);
-    byId("plannerEmpty").classList.toggle("d-flex", empty);
-    const filtered = state.items.length > 0 && (
-      byId("plannerStatusFilter").value !== "all" || byId("plannerCategoryFilter").value !== "all"
-    );
-    byId("plannerEmptyTitle").textContent = filtered ? "No matching planned expenses" : "No planned expenses this month";
-    byId("plannerEmptyText").textContent = filtered
-      ? "Try changing the status or category filters."
-      : "Add an expected expense above or browse another month.";
-  }
-
-  async function loadPlannedExpenses() {
-    const requestId = ++state.loadRequestId;
-    const requestedMonth = monthFirstDay();
-    state.items = [];
-    renderStatusTotals();
-    byId("plannerLoading").classList.remove("d-none");
-    byId("plannerTableWrap").classList.add("d-none");
-    byId("plannerEmpty").classList.add("d-none");
-    byId("plannerEmpty").classList.remove("d-flex");
-    const { data, error } = await supabaseClient
-      .from("planned_expenses")
-      .select("id, month, title, planned_amount, actual_amount, category_id, status, notes, created_at, categories(name)")
-      .eq("user_id", state.user.id)
-      .eq("month", requestedMonth)
-      .order("created_at", { ascending: false });
-    if (requestId !== state.loadRequestId || requestedMonth !== monthFirstDay()) return;
-    if (error) {
-      byId("plannerLoading").classList.add("d-none");
-      showAlert("plannerAlert", `Unable to load planned expenses: ${error.message}`);
-      return;
+  function listMarkup() {
+    const shown = plans.filter((p) => (status === "all" || p.status === status) && (category === "all" || String(p.category_id) === category))
+      .sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+    if (!shown.length) {
+      return plans.length ? UI.blank("search", "No matching planned expenses", "Try another status or category.")
+        : UI.blank("calendar2-check", `Nothing planned for ${Month.name()}`, "Add a cost you expect, and mark it paid when it happens.", '<button type="button" class="pill go" data-act="new">Plan an expense</button>');
     }
-    state.items = data || [];
-    renderItems();
+    const paid = shown.filter((p) => p.actual !== null);
+    return `<div class="pl th"><span></span><span>Expense</span><span>Status</span><span class="amt">Planned</span><span class="amt">Actual</span><span></span></div>
+      ${shown.map(rowMarkup).join("")}
+      <div class="pl"><span></span><b>Total shown</b><span></span><b class="amt">${UI.num(M.total(shown, (p) => p.planned))}</b><b class="amt">${paid.length ? UI.num(M.total(paid, (p) => p.actual)) : DASH}</b><span></span></div>`;
   }
 
-  function readForm(prefix = "") {
-    const field = (name) => byId(prefix
-      ? `${prefix}${name.charAt(0).toUpperCase()}${name.slice(1)}`
-      : name);
-    const description = field("plannedDescription").value.trim();
-    const plannedAmountValue = field("plannedAmount").value;
-    const plannedAmount = Number(plannedAmountValue);
-    const actualAmountValue = field("plannedActualAmount").value.trim();
-    const categoryId = field("plannedCategory").value;
-    const status = field("plannedStatus").value;
-    if (!description) return { error: "Description is required." };
-    if (plannedAmountValue === "" || !Number.isFinite(plannedAmount) || plannedAmount < 0.01) {
-      return { error: "Planned amount must be greater than zero." };
-    }
-    if (!statusOrder.includes(status)) return { error: "Choose a valid status." };
-    if (!categoryId || !state.categories.some((category) => String(category.id) === categoryId)) return { error: "Choose a valid category." };
+  function draw(view) {
+    const used = categories.filter((c) => plans.some((p) => p.category_id === c.id));
+    if (category !== "all" && !used.some((c) => String(c.id) === category)) category = "all";
+    view.innerHTML = `<div class="tiles">${STATUSES.map((s) => UI.tile(s, ICONS[s], UI.cap(s), UI.money(M.total(plans.filter((p) => p.status === s), (p) => p.planned)))).join("")}</div>
+      <div class="bar">${UI.segment("status", [["all", "All"], ...STATUSES.map((s) => [s, UI.cap(s)])], status)}
+        <select class="field auto" id="planCategory" aria-label="Category"><option value="all">All categories</option>${used.map((c) => `<option value="${c.id}" ${String(c.id) === category ? "selected" : ""}>${UI.esc(c.name)}</option>`).join("")}</select>
+        <button type="button" class="pill" data-act="new"><i class="bi bi-plus-lg" aria-hidden="true"></i>Plan an expense</button></div>
+      <section class="box">${listMarkup()}</section>`;
+  }
 
-    let actualAmount = null;
-    if (actualAmountValue !== "") {
-      actualAmount = Number(actualAmountValue);
-      if (!Number.isFinite(actualAmount) || actualAmount < 0.01) {
-        return { error: "Actual amount must be greater than zero." };
-      }
-    }
-    if (status === "completed" && actualAmount === null) {
-      return { error: "Actual amount is required when status is Completed." };
-    }
-
-    return {
-      payload: {
-        title: description,
-        planned_amount: plannedAmount,
-        actual_amount: actualAmount,
-        category_id: categoryId,
-        status,
+  function planForm(plan) {
+    const choices = categories.filter((c) => !c.hidden || c.id === plan?.category_id).map((c) => [c.id, c.name]);
+    UI.form({
+      title: plan ? `Edit ${plan.title}` : "Plan an expense", submit: plan ? "Save changes" : "Add to plan",
+      note: plan ? "" : `For ${Month.label()}.`,
+      fields: [
+        { id: "title", label: "What is it?", type: "text", max: 200, value: plan?.title },
+        { id: "planned_amount", label: "Planned amount", type: "amount", value: plan?.planned },
+        { id: "category_id", label: "Category", type: "select", value: plan?.category_id, options: [["", "Choose a category"], ...choices] },
+        { id: "status", label: "Status", type: "select", value: plan?.status || "tentative", options: STATUSES.map((s) => [s, UI.cap(s)]) },
+        { id: "actual_amount", label: "Actual amount (needed once completed)", type: "amount", value: plan?.actual, optional: true },
+      ],
+      onSubmit: async (values) => {
+        if (values.status === "completed" && values.actual_amount === null) throw new Error("Enter the actual amount for a completed expense.");
+        const row = { ...values, category_id: Number(values.category_id) };
+        await Data.write((uid) => (plan
+          ? supabaseClient.from("planned_expenses").update(row).eq("id", plan.id).eq("user_id", uid)
+          : supabaseClient.from("planned_expenses").insert({ ...row, user_id: uid, month: Month.first() })));
+        Data.changed();
+        return plan ? "Changes saved" : "Added to your plan";
       },
-    };
-  }
-
-  async function createPlannedExpense(event) {
-    event.preventDefault();
-    hideAlert("plannerFormAlert");
-    const result = readForm();
-    if (result.error) return showAlert("plannerFormAlert", result.error);
-    const button = byId("addPlannedExpenseBtn");
-    setBusy(button, true, '<span class="spinner-border spinner-border-sm me-2"></span>Adding...');
-    const { error } = await supabaseClient.from("planned_expenses").insert({
-      ...result.payload, user_id: state.user.id, month: monthFirstDay(),
-    });
-    setBusy(button, false);
-    if (error) return showAlert("plannerFormAlert", error.message);
-    byId("plannedExpenseForm").reset();
-    byId("plannedStatus").value = "tentative";
-    await loadPlannedExpenses();
-    showAlert("plannerAlert", "Planned expense added successfully.", "success");
-  }
-
-  function openEditModal(item) {
-    hideAlert("editPlannerAlert");
-    byId("editPlannedId").value = item.id;
-    byId("editPlannedAmount").value = item.planned_amount;
-    byId("editPlannedActualAmount").value = item.actual_amount == null ? "" : item.actual_amount;
-    populateCategorySelect("editPlannedCategory", item.category_id);
-    byId("editPlannedStatus").value = item.status;
-    byId("editPlannedDescription").value = item.title;
-    bootstrap.Modal.getOrCreateInstance(byId("editPlannedExpenseModal")).show();
-  }
-
-  async function updatePlannedExpense(event) {
-    event.preventDefault();
-    hideAlert("editPlannerAlert");
-    const result = readForm("edit");
-    if (result.error) return showAlert("editPlannerAlert", result.error);
-    const { error } = await supabaseClient
-      .from("planned_expenses")
-      .update(result.payload)
-      .eq("id", byId("editPlannedId").value)
-      .eq("user_id", state.user.id)
-      .eq("month", monthFirstDay());
-    if (error) return showAlert("editPlannerAlert", error.message);
-    bootstrap.Modal.getInstance(byId("editPlannedExpenseModal"))?.hide();
-    await loadPlannedExpenses();
-    showAlert("plannerAlert", "Planned expense updated successfully.", "success");
-  }
-
-  async function deletePlannedExpense(item) {
-    if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
-    const { error } = await supabaseClient
-      .from("planned_expenses")
-      .delete()
-      .eq("id", item.id)
-      .eq("user_id", state.user.id)
-      .eq("month", monthFirstDay());
-    if (error) return showAlert("plannerAlert", error.message);
-    await loadPlannedExpenses();
-    showAlert("plannerAlert", "Planned expense deleted successfully.", "success");
-  }
-
-  function wireEvents() {
-    byId("plannedExpenseForm").addEventListener("submit", createPlannedExpense);
-    byId("editPlannedExpenseForm").addEventListener("submit", updatePlannedExpense);
-    byId("plannerStatusFilter").addEventListener("change", renderItems);
-    byId("plannerCategoryFilter").addEventListener("change", renderItems);
-    byId("prevMonthBtn").addEventListener("click", async () => {
-      state.viewedMonth = new Date(state.viewedMonth.getFullYear(), state.viewedMonth.getMonth() - 1, 1);
-      byId("viewedMonthLabel").textContent = formatMonth();
-      await loadPlannedExpenses();
-    });
-    byId("nextMonthBtn").addEventListener("click", async () => {
-      state.viewedMonth = new Date(state.viewedMonth.getFullYear(), state.viewedMonth.getMonth() + 1, 1);
-      byId("viewedMonthLabel").textContent = formatMonth();
-      await loadPlannedExpenses();
-    });
-    byId("plannerTableBody").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-action]");
-      if (!button) return;
-      const item = state.items.find((entry) => entry.id === button.closest("[data-planned-id]").dataset.plannedId);
-      if (!item) return;
-      if (button.dataset.action === "edit") openEditModal(item);
-      if (button.dataset.action === "delete") deletePlannedExpense(item);
     });
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
-    if (!byId("plannedExpenseForm")) return;
-    byId("viewedMonthLabel").textContent = formatMonth();
-    wireEvents();
-    const { data: { user } } = await supabaseClient.auth.getUser();
-    if (!user) return;
-    state.user = user;
-    await window.getUserCurrency();
-    try {
-      await loadCategories();
-    } catch (error) {
-      populateCategorySelect("plannedCategory");
-      populateCategorySelect("editPlannedCategory");
-      showAlert("plannerAlert", `Categories could not be loaded: ${error.message}`);
-    }
-    await loadPlannedExpenses();
+  function paidForm(plan) {
+    UI.form({
+      title: `Mark ${plan.title} as paid`, submit: "Mark paid",
+      note: `You planned ${UI.money(plan.planned)}. This does not add a transaction.`,
+      fields: [{ id: "actual_amount", label: "What did it actually cost?", type: "amount", value: plan.actual }],
+      onSubmit: async ({ actual_amount }) => {
+        await Data.write((uid) => supabaseClient.from("planned_expenses").update({ actual_amount, status: "completed" }).eq("id", plan.id).eq("user_id", uid));
+        Data.changed();
+        return "Marked as paid";
+      },
+    });
+  }
+
+  function deletePlan(plan) {
+    UI.form({
+      title: `Delete ${plan.title}?`, submit: "Delete", danger: true, note: "This cannot be undone.",
+      onSubmit: async () => {
+        await Data.write((uid) => supabaseClient.from("planned_expenses").delete().eq("id", plan.id).eq("user_id", uid));
+        Data.changed();
+        return "Planned expense deleted";
+      },
+    });
+  }
+
+  Data.page(async () => {
+    const [list, all] = await Promise.all([Data.plans(Month.first()), Data.categories()]);
+    return (view) => { plans = list; categories = all; draw(view); };
+  });
+
+  const view = document.getElementById("view");
+  view.addEventListener("change", (event) => {
+    if (event.target.id === "planCategory") { category = event.target.value; draw(view); document.getElementById("planCategory").focus(); }
+  });
+  view.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.status) { status = button.dataset.status; draw(view); return; }
+    button.closest("details")?.removeAttribute("open");
+    const plan = plans.find((p) => String(p.id) === button.closest("[data-plan]")?.dataset.plan);
+    const { act } = button.dataset;
+    if (act === "new") planForm(null);
+    if (act === "edit") planForm(plan);
+    if (act === "paid") paidForm(plan);
+    if (act === "delete") deletePlan(plan);
   });
 })();
