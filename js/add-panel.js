@@ -83,14 +83,6 @@
     return [...keys].sort().map((key) => `<option value="${key}" ${key === selected ? "selected" : ""}>${M.monthName(key)}</option>`).join("");
   }
 
-  // Today, or the last day of the viewed month when looking back.
-  function startDate() {
-    const today = M.dateKey(new Date());
-    const month = Month.first();
-    if (month >= M.monthKey(new Date())) return today;
-    return `${month.slice(0, 8)}${M.daysInMonth(month)}`;
-  }
-
   async function open({ kind = "expense", date, entry = null } = {}) {
     if (!panel) build();
     try {
@@ -106,9 +98,9 @@
     el("error").textContent = "";
     el("amount").value = entry ? entry.amount : "";
     el("note").value = entry ? entry.note : "";
-    el("date").value = entry ? entry.date || "" : date || startDate();
+    el("date").value = entry ? entry.date || "" : date || Data.startDate();
     el("month").innerHTML = monthOptions(month);
-    const pay = entry ? entry.pay : localStorage.getItem("wc-last-payment") || Data.PAYMENTS[0];
+    const pay = entry ? entry.pay : Data.lastPayment();
     el("pay").innerHTML = (entry && !pay ? '<option value="">Not recorded</option>' : "") +
       Data.PAYMENTS.map((p) => `<option ${p === pay ? "selected" : ""}>${p}</option>`).join("");
     el("keepWrap").hidden = Boolean(entry);
@@ -162,16 +154,8 @@
     };
   }
 
-  // Keeps the original time when the date is unchanged; otherwise now for
-  // today and midday for any other day.
-  function withTime(date) {
-    if (state.entry && state.entry.date === date) return state.entry.at;
-    const now = new Date();
-    if (date === M.dateKey(now)) return now.toISOString();
-    const day = M.parseDay(date);
-    day.setHours(12);
-    return day.toISOString();
-  }
+  // Keeps the original time when the date is unchanged.
+  const withTime = (date) => (state.entry && state.entry.date === date ? state.entry.at : Data.timeOn(date));
 
   async function save(event) {
     event.preventDefault();
@@ -187,7 +171,7 @@
         state.currency = el("currencySelect").value;
       }
       await Data.saveEntry(kind, result.payload, entry && entry.id);
-      if (kind !== "income" && !entry) localStorage.setItem("wc-last-payment", el("pay").value);
+      if (kind !== "income" && !entry) Data.lastPayment(el("pay").value);
       Data.changed();
       UI.toast(entry ? "Changes saved" : `${UI.cap(kind)} added`);
       if (!entry && el("keep").checked) {

@@ -189,8 +189,9 @@
       </div>`;
   }
 
-  // Field: { id, label, type, value, options, optional, max, hint, min }
-  // Types: text, note, amount, date, select, check, color, icon.
+  // Field: { id, label, type, value, options, optional, max, hint, min, when }
+  // Types: text, note, amount, date, select, check, choice, color, icon.
+  // when: [id, value] shows the field only while that choice has that value.
   function fieldMarkup(field) {
     const id = `f-${field.id}`;
     const value = field.value == null ? "" : field.value;
@@ -206,6 +207,8 @@
         return `<span class="lab">${esc(field.label)}</span><input type="hidden" id="${id}" value="${esc(value)}">${iconPicker(value, field.goals)}`;
       case "select":
         return `${label}<select class="field" id="${id}">${field.options.map(([key, text]) => `<option value="${esc(key)}" ${String(key) === String(value) ? "selected" : ""}>${esc(text)}</option>`).join("")}</select>`;
+      case "choice":
+        return `<span class="lab" id="${id}-label">${esc(field.label)}</span><input type="hidden" id="${id}" value="${esc(value)}"><div data-choice-for="${field.id}" role="group" aria-labelledby="${id}-label">${segment("choice", field.options, value)}</div>`;
       case "note":
         return `${label}<textarea class="field" id="${id}" rows="2" maxlength="${field.max || 500}">${esc(value)}</textarea>`;
       default: {
@@ -224,6 +227,22 @@
     formPanel.style.setProperty("--pc", value);
     formPanel.querySelector("[data-own-color]").value = value;
     formPanel.querySelectorAll("[data-color]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === value)));
+  }
+
+  const isHidden = (field) => Boolean(field.when) && formPanel.querySelector(`#f-${field.when[0]}`).value !== field.when[1];
+  function showFields() {
+    formConfig.fields.filter((field) => field.when).forEach((field) => {
+      formPanel.querySelector(`[data-when-for="${field.id}"]`).hidden = isHidden(field);
+    });
+  }
+
+  function choose(button) {
+    const group = button.closest("[data-choice-for]");
+    const { choice } = button.dataset;
+    formPanel.querySelector(`#f-${group.dataset.choiceFor}`).value = choice;
+    group.querySelectorAll("[data-choice]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    showFields();
+    formConfig.onChoice?.(group.dataset.choiceFor, choice, formPanel);
   }
 
   function searchIcons(query) {
@@ -260,6 +279,7 @@
       const button = event.target.closest("button");
       if (!button) return;
       if ("close" in button.dataset) closePanel(formPanel);
+      else if (button.dataset.choice !== undefined) choose(button);
       else if (button.dataset.color) setColor(button.dataset.color);
       else if (button.dataset.icon !== undefined) {
         formPanel.querySelector(`#f-${formConfig.fields.find((f) => f.type === "icon").id}`).value = button.dataset.icon;
@@ -285,6 +305,7 @@
     error.textContent = "";
     const values = {};
     for (const field of config.fields) {
+      if (isHidden(field)) continue;
       const input = formPanel.querySelector(`#f-${field.id}`);
       if (field.type === "check") { values[field.id] = input.checked; continue; }
       const text = input.value.trim();
@@ -327,7 +348,8 @@
     formPanel.style.setProperty("--pc", colorField ? safeColor(colorField.value) : "var(--color-blue)");
     formPanel.querySelector("[data-body]").innerHTML =
       (config.note ? `<p class="mute">${esc(config.note)}</p>` : "") +
-      formConfig.fields.map(fieldMarkup).join("") + (config.after || "");
+      formConfig.fields.map((field) => (field.when ? `<div data-when-for="${field.id}">${fieldMarkup(field)}</div>` : fieldMarkup(field))).join("") + (config.after || "");
+    showFields();
     document.body.appendChild(formPanel); // Keep it above a panel that is already open.
     openPanel(formPanel, () => config.danger
       ? formPanel.querySelector("[data-close]")

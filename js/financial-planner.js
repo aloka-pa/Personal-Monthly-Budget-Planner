@@ -73,17 +73,68 @@
     });
   }
 
+  const updatePlan = (plan, row) => Data.write((uid) =>
+    supabaseClient.from("planned_expenses").update(row).eq("id", plan.id).eq("user_id", uid));
+
+  // Marks the plan paid and, only if the user says yes, records the money as
+  // a transaction too. The two are not linked afterwards.
   function paidForm(plan) {
+    const usable = categories.filter((c) => !c.hidden || c.id === plan.category_id);
+    const yes = ["add", "yes"];
+    const button = (add) => (add === "yes" ? "Mark paid and add" : "Mark paid only");
     UI.form({
-      title: `Mark ${plan.title} as paid`, submit: "Mark paid",
-      note: `You planned ${UI.money(plan.planned)}. This does not add a transaction.`,
-      fields: [{ id: "actual_amount", label: "What did it actually cost?", type: "amount", value: plan.actual }],
-      onSubmit: async ({ actual_amount }) => {
-        await Data.write((uid) => supabaseClient.from("planned_expenses").update({ actual_amount, status: "completed" }).eq("id", plan.id).eq("user_id", uid));
+      title: `Mark ${plan.title} as paid`, submit: button("yes"),
+      note: `You planned ${UI.money(plan.planned)}.`,
+      fields: [
+        { id: "actual_amount", label: "What did it actually cost?", type: "amount", value: plan.actual },
+        { id: "add", label: "Add it to your transactions too?", type: "choice", value: "yes", options: [["yes", "Yes, add it"], ["no", "No, only mark paid"]] },
+        { id: "expense_type", label: "Record it as", type: "choice", value: "expense", options: [["expense", "Expense"], ["saving", "Saving"]], when: yes },
+        { id: "category_id", label: "Category", type: "select", value: plan.category_id, options: [...(plan.category_id === null ? [["", "Choose a category"]] : []), ...usable.map((c) => [c.id, c.name])], when: yes },
+        { id: "date", label: "Date paid", type: "date", value: Data.startDate(), when: yes },
+        { id: "payment_method", label: "Paid with", type: "select", value: Data.lastPayment(), options: Data.PAYMENTS.map((p) => [p, p]), when: yes },
+      ],
+      after: `<p class="mute small" data-paid-hint style="margin-top:14px"></p>`,
+      onChoice: (id, value, panel) => {
+        if (id !== "add") return;
+        panel.querySelector("[data-submit]").textContent = button(value);
+        hint(panel, value);
+      },
+      onSubmit: async (values) => {
+        await updatePlan(plan, { actual_amount: values.actual_amount, status: "completed" });
+        if (values.add === "yes") {
+          try {
+            await Data.saveEntry(values.expense_type, {
+              amount: values.actual_amount, budget_month: plan.month, description: plan.title, category_id: Number(values.category_id),
+              expense_type: values.expense_type, payment_method: values.payment_method, expense_datetime: Data.timeOn(values.date),
+            });
+          } catch (error) {
+            await undoPaid(plan, error);
+          }
+          Data.lastPayment(values.payment_method);
+        }
         Data.changed();
-        return "Marked as paid";
+        return values.add === "yes" ? "Marked as paid and added to transactions" : "Marked as paid";
       },
     });
+    hint(document.querySelector("[data-paid-hint]").closest(".panel"), "yes");
+  }
+
+  function hint(panel, add) {
+    panel.querySelector("[data-paid-hint]").textContent = add === "yes"
+      ? `It will count toward ${Month.label()}.`
+      : "Your balance will not change, because planned expenses are not counted in it.";
+  }
+
+  // The transaction failed, so put the plan back: both are saved or neither.
+  async function undoPaid(plan, error) {
+    try {
+      await updatePlan(plan, { actual_amount: plan.actual, status: plan.status });
+    } catch (second) {
+      console.error(second);
+      Data.changed();
+      throw new Error("The plan was marked as paid, but the transaction was not added. Close this and use Add to record it.");
+    }
+    throw new Error(`Nothing was saved. ${error.message}`);
   }
 
   function deletePlan(plan) {

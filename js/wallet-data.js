@@ -298,6 +298,27 @@
     categoryPromise = null;
     document.dispatchEvent(new CustomEvent("wc:changed"));
   }
+
+  // ---------- Starting values for a new entry ----------
+  // Today, or the last day of the viewed month when looking back.
+  function startDate() {
+    return viewed >= thisMonth() ? dateKey(new Date()) : `${viewed.slice(0, 8)}${daysInMonth(viewed)}`;
+  }
+  // The time saved for a chosen day: now for today, midday for any other day.
+  function timeOn(date) {
+    const now = new Date();
+    if (date === dateKey(now)) return now.toISOString();
+    const day = parseDay(date);
+    day.setHours(12);
+    return day.toISOString();
+  }
+  // Reads the payment method used last, or remembers a new one.
+  function lastPayment(method) {
+    if (method) localStorage.setItem("wc-last-payment", method);
+    const saved = localStorage.getItem("wc-last-payment");
+    return PAYMENTS.includes(saved) ? saved : PAYMENTS[0];
+  }
+
   const tableFor = (kind) => (kind === "income" ? "income_entries" : "expenses");
   const scriptFor = (kind) => (kind === "income" ? "12 - income entries.sql" : undefined);
 
@@ -381,6 +402,6 @@
   };
   window.WalletCheckData = {
     SOURCES, PAYMENTS, NO_CATEGORY, user, categories, entries, budgets, lastBudgetMonth, goals, plans, readAll, write, changed,
-    saveEntry, addIncome, deleteEntry, saveBudgets, useLastBudget, saveLook, setCurrency, page,
+    startDate, timeOn, lastPayment, saveEntry, addIncome, deleteEntry, saveBudgets, useLastBudget, saveLook, setCurrency, page,
   };
 })();
