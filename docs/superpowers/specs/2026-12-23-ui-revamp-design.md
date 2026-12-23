@@ -104,7 +104,7 @@ Balance keeps its current rule: income - (expenses + savings), per month.
 
 Same three tabs, year filters and remembered hidden categories.
 
-- Spending: the existing Chart.js line chart, one line per category, straight segments.
+- Spending: the existing Chart.js line chart, one line per category, smooth curves.
 - Savings: existing format kept. Overall goals progress on top, then monthly stacked bars with the dashed running-total line and a year filter. Bars use each category's own colour.
 - Under each chart: a pie by category and a table with total, monthly average and share.
 - Monthly summary: one compact card per month. Pie and list show expenses, remaining and savings as shares of income (this replaces the current split of money out only); a "Saved x% of income" or "Overspent" chip; the three biggest expense categories. When a month is overspent there is no remaining slice and the list shows the negative amount. Plus a pie of income by source.

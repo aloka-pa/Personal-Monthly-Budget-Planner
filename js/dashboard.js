@@ -95,8 +95,8 @@
     if (name === "spending") {
       chart = new window.Chart(canvas, {
         type: "line",
-        data: { labels: keys.map(label), datasets: applyHidden(name, list.map((s) => ({ label: s.look.name, data: s.values, borderColor: s.look.color, backgroundColor: s.look.color, tension: 0, fill: false }))) },
-        options: { ...shared, scales: { x: { grid: { color: "#eef1f6" } }, y: { beginAtZero: true, grid: { color: "#e6eaf2" } } } },
+        data: { labels: keys.map(label), datasets: applyHidden(name, list.map((s) => ({ label: s.look.name, data: s.values, borderColor: s.look.color, backgroundColor: s.look.color, tension: 0.4, fill: false }))) },
+        options: { ...shared, scales: { x: { grid: { color: "#e0e3ea" } }, y: { beginAtZero: true, grid: { color: "#e0e3ea" } } } },
       });
       return;
     }
