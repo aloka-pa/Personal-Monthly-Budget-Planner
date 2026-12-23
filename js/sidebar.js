@@ -23,7 +23,7 @@
 
   mount.outerHTML = `
     <nav class="app-sidebar" id="appSidebar" aria-label="Primary navigation">
-      <div class="brand"><img src="images/wallet-check.png" alt=""><span>Wallet Check</span></div>
+      <div class="brand"><img src="images/wallet-check.png?v=2" alt=""><span>Wallet Check</span></div>
       ${links.map(linkMarkup).join("")}
       <button class="navi" id="sidebarToggle" type="button" aria-controls="appSidebar" aria-expanded="true"><i class="bi bi-layout-sidebar" aria-hidden="true"></i><span>Collapse</span></button>
       <div class="me">
