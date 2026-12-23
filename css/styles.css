@@ -88,7 +88,7 @@ input::placeholder, textarea::placeholder { color: #8b94a9; opacity: 1; }
   border-right: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15.5px; padding: 0 10px 22px; }
-.brand img { width: 34px; height: 34px; flex: none; }
+.brand img { width: 28px; height: 28px; flex: none; }
 .brand span { white-space: nowrap; }
 .navi { display: flex; align-items: center; gap: 11px; width: 100%; margin-bottom: 2px; padding: 9px 12px; border-radius: 10px; text-align: left; color: var(--text-muted); }
 .navi i { font-size: 16px; }
