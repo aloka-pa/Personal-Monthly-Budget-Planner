@@ -1,0 +1,9 @@
+/* Budgets: the one-screen setup. */
+.plan-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) 170px 140px; align-items: center; gap: 14px; padding: 7px 0; }
+.plan-row .field { text-align: right; }
+.plan-row .link { text-align: right; }
+.assign { margin: 4px 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+@media (max-width: 575.98px) {
+  .plan-row { grid-template-columns: 38px minmax(0, 1fr) 110px; }
+  .plan-row .link { display: none; }
+}
