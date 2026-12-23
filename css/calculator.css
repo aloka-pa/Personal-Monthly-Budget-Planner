@@ -145,10 +145,6 @@
   filter: brightness(0.97);
 }
 
-[data-theme="dark"] .calculator-key:hover {
-  filter: brightness(1.12);
-}
-
 .calculator-key:active {
   transform: scale(0.96);
 }

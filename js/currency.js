@@ -4,7 +4,7 @@
 //
 // Currency is a one-time, per-user choice stored on
 // `profiles.currency`. It's picked the first time the user saves
-// their income (see income.js) and never changes after that, so
+// an income entry (see add-panel.js) and never changes after that, so
 // every page just needs to read it once and format amounts with
 // it. This file must load after supabaseClient.js and before any
 // page script that formats money or reads/sets the currency.
@@ -67,6 +67,16 @@ window.formatCurrency = function formatCurrency(amount) {
   const currencyCode = cachedCurrency || "LKR";
   const symbol = CURRENCY_SYMBOLS[currencyCode] || `${currencyCode} `;
   return `${symbol}${numberFormatter.format(Number(amount) || 0)}`;
+};
+
+// Short form used on cards and tables: "LKR 1,234", with cents only when
+// there are any, and the minus sign in front of the currency.
+window.formatShort = function formatShort(amount, withCurrency = true) {
+  const value = Math.round((Number(amount) || 0) * 100) / 100;
+  const digits = Number.isInteger(value) ? 0 : 2;
+  const text = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const symbol = withCurrency ? CURRENCY_SYMBOLS[cachedCurrency || "LKR"] || `${cachedCurrency} ` : "";
+  return `${value < 0 ? "-" : ""}${symbol}${text}`;
 };
 
 // Updates every element carrying a `data-currency-label` template
