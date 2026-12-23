@@ -1,63 +1,41 @@
-// Shared upper-toolbar navigation and application controls.
+// Shared header controls: month switcher (pages with <body data-month>) and the Add button.
+// The calculator inserts itself before Add through insertAction().
 (function () {
   "use strict";
 
-  function setupHeaderUtilities() {
-    const headerActions = document.querySelector(".top-header .app-shell");
-    if (!headerActions || document.getElementById("walletDashboardShortcut")) return;
+  const headerActions = document.querySelector(".top-header .app-shell");
+  if (!headerActions || document.getElementById("headerAdd")) return;
 
-    const dashboardShortcut = document.createElement("a");
-    dashboardShortcut.className = "header-action header-utility-action text-decoration-none";
-    dashboardShortcut.id = "walletDashboardShortcut";
-    dashboardShortcut.href = "dashboard.html";
-    dashboardShortcut.title = "View Insights";
-    dashboardShortcut.setAttribute("aria-label", "View Insights");
-    dashboardShortcut.innerHTML = '<i class="bi bi-bar-chart" aria-hidden="true"></i>';
-
-    const themeToggle = document.createElement("button");
-    themeToggle.className = "header-action header-utility-action header-theme-toggle";
-    themeToggle.id = "headerThemeToggle";
-    themeToggle.type = "button";
-    themeToggle.title = "Toggle dark/light mode";
-    themeToggle.setAttribute("aria-label", "Toggle color theme");
-    themeToggle.setAttribute("data-theme-toggle", "");
-    themeToggle.innerHTML = '<i class="bi bi-moon-stars" data-theme-icon aria-hidden="true"></i><span class="visually-hidden" data-theme-label>Dark mode</span>';
-
-    headerActions.appendChild(dashboardShortcut);
-    headerActions.appendChild(themeToggle);
-
-    window.WalletCheckHeaderUtilities = {
-      insertBeforeTheme(control) {
-        headerActions.insertBefore(control, themeToggle);
-      },
-    };
-
-    // These controls are injected after the theme module's initial DOM scan.
-    window.WalletCheckTheme?.applyTheme(
-      document.documentElement.getAttribute("data-theme") || "dark"
-    );
-    themeToggle.addEventListener("click", () => window.WalletCheckTheme?.toggleTheme());
-  }
-
-  // Turns every [data-bs-toggle="tooltip"] help icon on the page into a
-  // real Bootstrap tooltip. Same mechanism as the Expense/Saving type
-  // tooltips (see initExpenseHelpTooltips in expenses.js) - reused here
-  // so every page can init contextual help icons without duplicating the
-  // Bootstrap.Tooltip wiring. Safe to call repeatedly (e.g. after a
-  // section re-renders): already-initialized elements are skipped.
-  function initHelpTooltips(root) {
-    if (typeof bootstrap === "undefined" || !bootstrap.Tooltip) return;
-    (root || document).querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
-      if (!bootstrap.Tooltip.getInstance(el)) {
-        new bootstrap.Tooltip(el);
-      }
+  if (document.body.hasAttribute("data-month")) {
+    const month = document.createElement("div");
+    month.className = "pill month";
+    month.innerHTML = `
+      <button type="button" data-month-step="-1" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+      <button type="button" class="month-now" data-month-now title="Go to this month" aria-live="polite"></button>
+      <button type="button" data-month-step="1" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>`;
+    const label = month.querySelector("[data-month-now]");
+    const showMonth = () => { label.textContent = window.WalletCheckMonth.label(); };
+    month.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.monthStep) window.WalletCheckMonth.step(Number(button.dataset.monthStep));
+      else window.WalletCheckMonth.reset();
     });
+    document.addEventListener("wc:month", showMonth);
+    showMonth();
+    headerActions.appendChild(month);
   }
 
-  window.WalletCheckTooltips = { init: initHelpTooltips };
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "pill go";
+  add.id = "headerAdd";
+  add.setAttribute("aria-haspopup", "dialog");
+  add.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>Add';
+  add.addEventListener("click", () => window.WalletCheckAdd.open());
+  headerActions.appendChild(add);
 
-  document.addEventListener("DOMContentLoaded", () => {
-    setupHeaderUtilities();
-    initHelpTooltips();
-  });
+  window.WalletCheckHeaderUtilities = {
+    insertAction(control) { headerActions.insertBefore(control, add); },
+  };
 })();

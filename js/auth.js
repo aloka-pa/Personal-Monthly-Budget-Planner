@@ -26,7 +26,8 @@ const AUTH_PAGES = {
   DASHBOARD: "dashboard.html",
   GOALS: "financial-goals.html",
   PLANNER: "financial-planner.html",
-  PAYMENTS: "payments.html",
+  TRANSACTIONS: "transactions.html",
+  CATEGORIES: "categories.html",
 };
 
 // Figure out which page we're currently on by looking at the
@@ -35,13 +36,7 @@ const AUTH_PAGES = {
 // index.html without it appearing in the URL.
 function getCurrentPage() {
   const path = window.location.pathname;
-  if (path.endsWith(AUTH_PAGES.APP)) return AUTH_PAGES.APP;
-  if (path.endsWith(AUTH_PAGES.BUDGETS)) return AUTH_PAGES.BUDGETS;
-  if (path.endsWith(AUTH_PAGES.DASHBOARD)) return AUTH_PAGES.DASHBOARD;
-  if (path.endsWith(AUTH_PAGES.GOALS)) return AUTH_PAGES.GOALS;
-  if (path.endsWith(AUTH_PAGES.PLANNER)) return AUTH_PAGES.PLANNER;
-  if (path.endsWith(AUTH_PAGES.PAYMENTS)) return AUTH_PAGES.PAYMENTS;
-  return AUTH_PAGES.LOGIN;
+  return Object.values(AUTH_PAGES).find((page) => path.endsWith(page)) || AUTH_PAGES.LOGIN;
 }
 
 // Redirect based on session state + current page.
@@ -51,13 +46,7 @@ async function guardPageWithSession() {
   } = await supabaseClient.auth.getSession();
 
   const currentPage = getCurrentPage();
-  const isProtectedPage =
-    currentPage === AUTH_PAGES.APP ||
-    currentPage === AUTH_PAGES.BUDGETS ||
-    currentPage === AUTH_PAGES.DASHBOARD ||
-    currentPage === AUTH_PAGES.GOALS ||
-    currentPage === AUTH_PAGES.PLANNER ||
-    currentPage === AUTH_PAGES.PAYMENTS;
+  const isProtectedPage = currentPage !== AUTH_PAGES.LOGIN;
 
   if (session && currentPage === AUTH_PAGES.LOGIN) {
     // Already logged in but sitting on the login page -> go to app.
@@ -72,8 +61,7 @@ async function guardPageWithSession() {
 // The pending timeout is stashed on the element itself so showing
 // the same alert again (e.g. resubmitting a form) resets the timer
 // instead of hiding a newer message early. Exposed on `window` so
-// every show*Alert() function across the app (profile.js, income.js,
-// expenses.js, dashboard.js) can reuse it.
+// every page can reuse it.
 window.autoHideAlert = function autoHideAlert(alertBox, delay = 2000) {
   if (!alertBox) return;
   if (alertBox._autoHideTimeout) clearTimeout(alertBox._autoHideTimeout);

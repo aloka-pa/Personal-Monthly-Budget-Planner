@@ -111,46 +111,35 @@
     };
   }
 
-  async function fetchBudgetRows(userId) {
-    const primary = await supabaseClient
-      .from("category_budgets")
-      .select("category_id, month, amount")
-      .eq("user_id", userId)
-      .order("month", { ascending: true });
-
-    if (!primary.error) return primary.data || [];
-
-    const fallback = await supabaseClient
-      .from("category_budgets")
-      .select("category_id, month, budget_amount")
-      .eq("user_id", userId)
-      .order("month", { ascending: true });
-
-    if (fallback.error) throw fallback.error;
-    return (fallback.data || []).map((row) => ({ ...row, amount: row.budget_amount }));
-  }
-
   async function fetchStreakData(userId) {
-    const [categoriesResult, expensesResult, budgets] = await Promise.all([
-      supabaseClient
-        .from("categories")
-        .select("id, include_in_budget")
-        .or(`user_id.is.null,user_id.eq.${userId}`),
-      supabaseClient
+    const Data = window.WalletCheckData;
+    const [categories, expenses, budgets] = await Promise.all([
+      Data.categories(),
+      Data.readAll(() => supabaseClient
         .from("expenses")
         .select("category_id, amount, expense_datetime, budget_month, expense_type")
-        .eq("user_id", userId),
-      fetchBudgetRows(userId),
+        .eq("user_id", userId)
+        .order("id")),
+      Data.readAll(() => supabaseClient
+        .from("category_budgets")
+        .select("*")
+        .eq("user_id", userId)
+        .order("id")),
     ]);
 
-    if (categoriesResult.error) throw categoriesResult.error;
-    if (expensesResult.error) throw expensesResult.error;
-
     return {
-      categories: categoriesResult.data || [],
-      expenses: expensesResult.data || [],
-      budgets,
+      categories: categories.map((category) => ({ id: category.id, include_in_budget: category.include })),
+      expenses,
+      // Older databases may call the column "amount".
+      budgets: budgets.map((row) => ({ ...row, amount: row.budget_amount ?? row.amount })),
     };
+  }
+
+  async function loadResult() {
+    const user = await window.WalletCheckData.user();
+    if (!user) throw new Error("No authenticated user");
+    await window.getUserCurrency();
+    return calculateSpendingStreaks(await fetchStreakData(user.id));
   }
 
   function streakMarkup() {
@@ -210,21 +199,7 @@
   }
 
   function setupSpendingStreaks() {
-    const calculatorTrigger = document.getElementById("walletCalculatorToggle");
-    const headerActions = document.querySelector(".top-header .app-shell");
-    if (!calculatorTrigger || !headerActions || document.getElementById("spendingStreakToggle")) return;
-
-    const trigger = document.createElement("button");
-    trigger.className = "header-action header-utility-action streak-trigger";
-    trigger.id = "spendingStreakToggle";
-    trigger.type = "button";
-    trigger.title = "Open spending streaks";
-    trigger.setAttribute("aria-label", "Open spending streaks");
-    trigger.setAttribute("aria-haspopup", "dialog");
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.setAttribute("aria-controls", "spendingStreakPanel");
-    trigger.innerHTML = '<i class="bi bi-trophy" aria-hidden="true"></i>';
-    headerActions.insertBefore(trigger, calculatorTrigger);
+    if (!document.querySelector(".top-header") || document.getElementById("spendingStreakLayer")) return;
 
     document.body.insertAdjacentHTML("beforeend", streakMarkup());
     const layer = document.getElementById("spendingStreakLayer");
@@ -279,25 +254,18 @@
       const currentLoad = ++loadSequence;
       showState("loading");
       try {
-        const {
-          data: { user },
-        } = await supabaseClient.auth.getUser();
-        if (!user) throw new Error("No authenticated user");
-
-        await window.getUserCurrency();
-        const data = await fetchStreakData(user.id);
+        const result = await loadResult();
         if (currentLoad !== loadSequence || layer.hidden) return;
-        render(calculateSpendingStreaks(data));
+        render(result);
       } catch (error) {
         console.error("Failed to load spending streaks:", error.message);
         if (currentLoad === loadSequence && !layer.hidden) showState("error");
       }
     }
 
-    function openStreaks() {
-      previouslyFocused = document.activeElement;
+    function openStreaks(opener) {
+      previouslyFocused = opener || document.activeElement;
       layer.hidden = false;
-      trigger.setAttribute("aria-expanded", "true");
       requestAnimationFrame(() => {
         layer.classList.add("is-open");
         panel.focus();
@@ -310,11 +278,10 @@
       loadSequence += 1;
       layer.classList.remove("is-open");
       layer.hidden = true;
-      trigger.setAttribute("aria-expanded", "false");
-      (previouslyFocused || trigger).focus();
+      if (previouslyFocused && previouslyFocused.isConnected) previouslyFocused.focus();
     }
 
-    trigger.addEventListener("click", () => (layer.hidden ? openStreaks() : closeStreaks()));
+    window.WalletCheckSpendingStreaks.open = openStreaks;
     layer.addEventListener("click", (event) => {
       if (event.target.closest("[data-streak-close]")) closeStreaks();
       if (event.target.closest("[data-streak-retry]")) loadStreaks();
@@ -341,6 +308,6 @@
     });
   }
 
-  window.WalletCheckSpendingStreaks = { calculateSpendingStreaks };
+  window.WalletCheckSpendingStreaks = { calculateSpendingStreaks, load: loadResult };
   document.addEventListener("DOMContentLoaded", setupSpendingStreaks);
 })();

@@ -257,7 +257,7 @@
     if (!headerActions || document.getElementById("walletCalculatorToggle")) return;
 
     const trigger = document.createElement("button");
-    trigger.className = "header-action header-utility-action calculator-trigger";
+    trigger.className = "header-action calculator-trigger";
     trigger.id = "walletCalculatorToggle";
     trigger.type = "button";
     trigger.title = "Open calculator";
@@ -267,7 +267,7 @@
     trigger.setAttribute("aria-controls", "walletCalculator");
     trigger.innerHTML = '<i class="bi bi-calculator" aria-hidden="true"></i>';
     if (window.WalletCheckHeaderUtilities) {
-      window.WalletCheckHeaderUtilities.insertBeforeTheme(trigger);
+      window.WalletCheckHeaderUtilities.insertAction(trigger);
     } else {
       headerActions.appendChild(trigger);
     }
