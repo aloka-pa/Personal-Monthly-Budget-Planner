@@ -10,8 +10,10 @@
   const M = window.WalletCheckMath;
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+  const cardShell = (tone, icon, title, href, figures, body) =>
+    `<section class="box sum t-${tone}"><div class="head"><h2><i class="bi bi-${icon}" aria-hidden="true"></i>${title}</h2><a class="link small" href="${href}" aria-label="Open ${title}">Open</a></div>${figures}${body}</section>`;
   const card = (tone, icon, title, href, figure, caption, body) =>
-    `<section class="box sum t-${tone}"><div class="head"><h2><i class="bi bi-${icon}" aria-hidden="true"></i>${title}</h2><a class="link small" href="${href}" aria-label="Open ${title}">Open</a></div><div class="fig"><b>${figure}</b><span class="small mute">${caption}</span></div>${body}</section>`;
+    cardShell(tone, icon, title, href, `<div class="fig"><b>${figure}</b><span class="small mute">${caption}</span></div>`, body);
   const line = (look, title, sub, value, tone = "") =>
     `<div class="li">${UI.icon(look)}<div class="t"><b>${UI.esc(title)}</b><small>${UI.esc(sub)}</small></div><span class="amt ${tone}">${value}</span></div>`;
 
@@ -22,7 +24,7 @@
     const max = Math.max(...values, 1) * 1.05;
     const x = (i) => 8 + (i * (W - 16)) / 11;
     const y = (v) => H - 22 - (v / max) * (H - 34);
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending each month in ${year}"><line x1="0" x2="${W}" y1="${H - 22}" y2="${H - 22}" stroke="var(--border)"/><polyline points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${UI.PIE.expense}" stroke-width="2" stroke-linejoin="round"/>${values.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${UI.PIE.expense}" stroke="#fff" stroke-width="1.5"><title>${MONTHS[i]}: ${UI.num(v)}</title></circle>`).join("")}<text x="4" y="${H - 3}">Jan</text><text x="${W - 4}" y="${H - 3}" text-anchor="end">Dec</text></svg>`;
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending each month in ${year}"><line x1="0" x2="${W}" y1="${H - 22}" y2="${H - 22}" stroke="var(--border)"/><polyline points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${UI.PIE.expense}" stroke-width="2" stroke-linejoin="round"/>${values.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${UI.PIE.expense}" stroke="#fff" stroke-width="1.5"><title>${MONTHS[i]}: ${UI.num(v)}</title></circle>`).join("")}<text x="4" y="${H - 3}">Jan ${year}</text><text x="${W - 4}" y="${H - 3}" text-anchor="end">Dec ${year}</text></svg>`;
   }
 
   function transactionsCard(entries) {
@@ -53,11 +55,13 @@
     const first = spent.findIndex((v) => v > 0);
     let last = 11;
     while (last >= 0 && !spent[last]) last -= 1;
-    const total = M.total(spent, (v) => v);
+    const totals = M.monthTotals(yearEntries);
+    const figure = (tone, label, value) => `<div><small>${label}</small><b class="solid t-${tone}">${UI.num(value)}</b></div>`;
+    const figures = `<div class="fig three">${figure("blue", "Income", totals.income)}${figure("rose", "Spent", totals.expense)}${figure("mint", "Savings", totals.saving)}</div>`;
     const body = first < 0
       ? UI.blank("graph-up", `No spending in ${year}`, "Your monthly spending will be drawn here.")
-      : `<div class="mid">${spark(spent.slice(0, last + 1), year)}</div><div class="small mute">Average ${UI.whole(total / (last - first + 1))} a month</div>`;
-    return card("rose", "graph-up", "Dashboard", "dashboard.html", UI.money(total), `spent in ${year}`, body);
+      : `<div class="mid">${spark(spent.slice(0, last + 1), year)}</div><div class="small mute">Spending in ${year}, average ${UI.whole(totals.expense / (last - first + 1))} a month</div>`;
+    return cardShell("rose", "graph-up", "Dashboard", "dashboard.html", figures, body);
   }
 
   function goalsCard(goals) {
@@ -102,9 +106,9 @@
           ${transactionsCard(entries)}
           ${budgetCard(M.budgetSummary({ categories, budgets, entries, month }), lastMonth)}
           ${dashboardCard(yearEntries, year)}
+          ${summaryCard(totals)}
           ${goalsCard(goals)}
           ${plannerCard(plans)}
-          ${summaryCard(totals)}
         </div>`;
     };
   });

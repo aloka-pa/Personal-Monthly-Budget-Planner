@@ -6,6 +6,10 @@
 .sum .head h2 i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--f); color: #fff; font-size: 14px; }
 .sum .fig { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
 .sum .fig b { font-size: 18px; }
+/* The Dashboard card's three yearly totals, kept as tall as a one-figure row. */
+.sum .fig.three { padding-bottom: 8px; flex-wrap: wrap; }
+.sum .three small { display: block; font-size: 12px; line-height: 14px; color: var(--text-muted); }
+.sum .three b { display: block; font-size: 15px; line-height: 18px; }
 .sum .mid { margin: auto 0; }
 .sum .blank { margin: auto 0; padding: 10px; }
 .li { display: flex; align-items: center; gap: 11px; padding: 7px 0; }
